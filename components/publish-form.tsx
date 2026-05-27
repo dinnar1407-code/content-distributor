@@ -13,18 +13,34 @@ interface ChannelPublishResult {
   error?: string;
 }
 
-const ACTIVE_CHANNELS: { id: ChannelId; name: string; icon: string; color: string; description: string }[] = [
-  { id: "telegram_channel", name: "Telegram Channel", icon: "✈️", color: "#229ED9", description: "Instant messaging" },
-  { id: "twitter", name: "Twitter / X", icon: "𝕏", color: "#000000", description: "Short posts & threads" },
-  { id: "wechat", name: "微信公众号", icon: "💬", color: "#07C160", description: "Long-form articles" },
+interface ChannelInfo {
+  id: ChannelId;
+  name: string;
+  icon: string;
+  color: string;
+  description: string;
+  isReady: boolean;
+}
+
+const CN_CHANNELS: ChannelInfo[] = [
+  { id: "wechat", name: "微信公众号", icon: "💬", color: "#07C160", description: "Long-form articles", isReady: true },
+  { id: "douyin", name: "抖音", icon: "🎵", color: "#000000", description: "Short video", isReady: false },
+  { id: "xiaohongshu", name: "小红书", icon: "📕", color: "#FF2442", description: "Lifestyle blog", isReady: false },
+  { id: "wechat_video", name: "微信视频号", icon: "📹", color: "#07C160", description: "Social video", isReady: false },
+  { id: "kuaishou", name: "快手", icon: "🎬", color: "#FF4500", description: "Short video", isReady: false },
+  { id: "bilibili", name: "Bilibili", icon: "📺", color: "#00A1D6", description: "Video & ACG", isReady: false },
 ];
 
-const COMING_SOON_CHANNELS: { id: ChannelId; name: string; icon: string; color: string }[] = [
-  { id: "linkedin", name: "LinkedIn", icon: "💼", color: "#0A66C2" },
-  { id: "wordpress", name: "WordPress", icon: "📰", color: "#21759B" },
-  { id: "medium", name: "Medium", icon: "📖", color: "#000000" },
-  { id: "xiaohongshu", name: "小红书", icon: "📕", color: "#FF2442" },
-  { id: "youtube", name: "YouTube", icon: "▶️", color: "#FF0000" },
+const GLOBAL_CHANNELS: ChannelInfo[] = [
+  { id: "telegram_channel", name: "Telegram", icon: "✈️", color: "#229ED9", description: "Instant messaging", isReady: true },
+  { id: "twitter", name: "Twitter / X", icon: "𝕏", color: "#000000", description: "Short posts", isReady: true },
+  { id: "tiktok", name: "TikTok", icon: "🎵", color: "#000000", description: "Global video", isReady: false },
+  { id: "youtube", name: "YouTube", icon: "▶️", color: "#FF0000", description: "Video platform", isReady: false },
+  { id: "facebook", name: "Facebook", icon: "👥", color: "#1877F2", description: "Social network", isReady: false },
+  { id: "instagram", name: "Instagram", icon: "📸", color: "#E4405F", description: "Photo & video", isReady: false },
+  { id: "threads", name: "Threads", icon: "🧵", color: "#000000", description: "Text-based social", isReady: false },
+  { id: "pinterest", name: "Pinterest", icon: "📌", color: "#BD081C", description: "Visual discovery", isReady: false },
+  { id: "linkedin", name: "LinkedIn", icon: "💼", color: "#0A66C2", description: "Professional", isReady: false },
 ];
 
 export default function PublishForm() {
@@ -40,7 +56,8 @@ export default function PublishForm() {
   const [isPublishing, setIsPublishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  function toggleChannel(id: ChannelId) {
+  function toggleChannel(id: ChannelId, isReady: boolean) {
+    if (!isReady) return;
     setSelectedChannels((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -94,12 +111,66 @@ export default function PublishForm() {
   const successCount = results?.filter((r) => r.success).length ?? 0;
   const failCount = results?.filter((r) => !r.success).length ?? 0;
 
+  const renderChannelGrid = (channels: ChannelInfo[], label: string) => (
+    <div className="mb-8">
+      <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4 px-1">{label}</h3>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        {channels.map((ch) => {
+          const checked = selectedChannels.has(ch.id);
+          return (
+            <button
+              key={ch.id}
+              onClick={() => toggleChannel(ch.id, ch.isReady)}
+              disabled={!ch.isReady}
+              className={`relative flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all ${
+                !ch.isReady
+                  ? "border-gray-100 bg-gray-50 opacity-60 cursor-not-allowed"
+                  : checked
+                  ? "border-indigo-500 bg-indigo-50 shadow-sm"
+                  : "border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50"
+              }`}
+            >
+              <span
+                className={`flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center text-xl ${!ch.isReady ? "filter grayscale" : ""}`}
+                style={{ backgroundColor: `${ch.color}${ch.isReady ? "20" : "10"}` }}
+              >
+                {ch.icon}
+              </span>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <p className={`font-semibold text-sm ${ch.isReady ? "text-gray-900" : "text-gray-400"}`}>{ch.name}</p>
+                  {ch.isReady && (
+                    <span className="w-2 h-2 rounded-full bg-green-500" title="Ready"></span>
+                  )}
+                </div>
+                <p className="text-xs text-gray-500 mt-0.5 truncate">{ch.isReady ? ch.description : "Coming Soon"}</p>
+              </div>
+              {ch.isReady && (
+                <div
+                  className={`flex-shrink-0 w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
+                    checked ? "bg-indigo-500 border-indigo-500" : "border-gray-300 bg-white"
+                  }`}
+                >
+                  {checked && (
+                    <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                  )}
+                </div>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
   return (
     <div className="space-y-8">
       {/* Form Card */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-        <div className="bg-gradient-to-r from-indigo-600 to-purple-600 px-6 py-4">
-          <h2 className="text-white font-semibold text-lg">📝 Content</h2>
+        <div className="bg-gradient-to-r from-slate-800 to-slate-900 px-6 py-4">
+          <h2 className="text-white font-semibold text-lg">📝 Content Details</h2>
         </div>
         <div className="p-6 space-y-5">
           {/* Title */}
@@ -109,7 +180,7 @@ export default function PublishForm() {
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Give your post a catchy title..."
+              placeholder="Catchy title..."
               className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
             />
           </div>
@@ -117,136 +188,50 @@ export default function PublishForm() {
           {/* Body */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Content <span className="text-red-500">*</span>
+              Main Content <span className="text-red-500">*</span>
             </label>
             <textarea
               value={body}
               onChange={(e) => setBody(e.target.value)}
-              placeholder="What do you want to share? Write your message here..."
+              placeholder="Write your message here..."
               rows={6}
               className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition resize-none"
             />
-            <div className="flex justify-between items-center mt-1">
-              <p className="text-xs text-gray-500">Plain text or Markdown supported</p>
-              <p className={`text-xs font-medium ${body.length > 280 ? "text-orange-500" : "text-gray-400"}`}>
-                {body.length} chars
-              </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Cover Image URL</label>
+              <input
+                type="url"
+                value={imageUrl}
+                onChange={(e) => setImageUrl(e.target.value)}
+                placeholder="https://..."
+                className="w-full rounded-lg border border-gray-300 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
             </div>
-          </div>
-
-          {/* Image URL */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Cover Image URL (optional)</label>
-            <input
-              type="url"
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              placeholder="https://example.com/image.jpg"
-              className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
-            />
-          </div>
-
-          {/* Link */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Link (optional)</label>
-            <input
-              type="url"
-              value={link}
-              onChange={(e) => setLink(e.target.value)}
-              placeholder="https://example.com"
-              className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
-            />
-          </div>
-
-          {/* Tags */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Tags (optional, comma separated)
-            </label>
-            <input
-              type="text"
-              value={tags}
-              onChange={(e) => setTags(e.target.value)}
-              placeholder="ai, news, tech, announcement"
-              className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
-            />
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Link</label>
+              <input
+                type="url"
+                value={link}
+                onChange={(e) => setLink(e.target.value)}
+                placeholder="https://..."
+                className="w-full rounded-lg border border-gray-300 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
           </div>
         </div>
       </div>
 
       {/* Channel Selection */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-        <div className="bg-gradient-to-r from-indigo-600 to-purple-600 px-6 py-4">
-          <h2 className="text-white font-semibold text-lg">📡 Select Channels</h2>
+        <div className="bg-gradient-to-r from-slate-800 to-slate-900 px-6 py-4">
+          <h2 className="text-white font-semibold text-lg">📡 Selection Platforms</h2>
         </div>
         <div className="p-6">
-          <p className="text-sm text-gray-500 mb-4">Choose where to publish your content</p>
-
-          {/* Active channels */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
-            {ACTIVE_CHANNELS.map((ch) => {
-              const checked = selectedChannels.has(ch.id);
-              return (
-                <button
-                  key={ch.id}
-                  onClick={() => toggleChannel(ch.id)}
-                  className={`relative flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all ${
-                    checked
-                      ? "border-indigo-500 bg-indigo-50"
-                      : "border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50"
-                  }`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => toggleChannel(ch.id)}
-                    className="sr-only"
-                  />
-                  <span
-                    className="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center text-xl"
-                    style={{ backgroundColor: `${ch.color}20` }}
-                  >
-                    {ch.icon}
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-gray-900 text-sm">{ch.name}</p>
-                    <p className="text-xs text-gray-500 mt-0.5">{ch.description}</p>
-                  </div>
-                  <div
-                    className={`flex-shrink-0 w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
-                      checked ? "bg-indigo-500 border-indigo-500" : "border-gray-300 bg-white"
-                    }`}
-                  >
-                    {checked && (
-                      <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                      </svg>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Coming soon channels */}
-          <div>
-            <p className="text-xs text-gray-400 uppercase tracking-wide font-semibold mb-3">
-              Coming Soon
-            </p>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-              {COMING_SOON_CHANNELS.map((ch) => (
-                <div
-                  key={ch.id}
-                  className="flex items-center gap-2 p-3 rounded-xl border border-gray-200 bg-gray-50 opacity-60 cursor-not-allowed"
-                  title={`${ch.name} — Coming Soon`}
-                >
-                  <span className="text-lg">{ch.icon}</span>
-                  <span className="text-sm text-gray-500 font-medium">{ch.name}</span>
-                  <span className="ml-auto text-xs text-gray-400">🔜</span>
-                </div>
-              ))}
-            </div>
-          </div>
+          {renderChannelGrid(CN_CHANNELS, "China Platforms")}
+          {renderChannelGrid(GLOBAL_CHANNELS, "Global Platforms")}
         </div>
       </div>
 
@@ -254,38 +239,21 @@ export default function PublishForm() {
       <button
         onClick={handlePublish}
         disabled={isPublishing || selectedChannels.size === 0 || !body.trim()}
-        className="w-full py-4 rounded-xl font-semibold text-white text-lg transition-all bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-indigo-200 active:scale-98"
+        className="w-full py-4 rounded-xl font-bold text-white text-lg transition-all bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg active:scale-[0.99]"
       >
-        {isPublishing ? (
-          <span className="flex items-center justify-center gap-2">
-            <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-            </svg>
-            Publishing...
-          </span>
-        ) : (
-          `🚀 Publish to ${selectedChannels.size} channel${selectedChannels.size !== 1 ? "s" : ""}`
-        )}
+        {isPublishing ? "Publishing..." : `🚀 Publish to ${selectedChannels.size} Channels`}
       </button>
 
-      {/* Error */}
-      {error && (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-start gap-3">
-          <span className="text-red-500 text-xl flex-shrink-0">❌</span>
-          <p className="text-red-700 text-sm">{error}</p>
-        </div>
-      )}
-
       {/* Results */}
-      {results && results.length > 0 && (
+      {results && (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-          <div className={`px-6 py-4 border-b border-gray-200 ${successCount > 0 && failCount === 0 ? "bg-green-50" : failCount > 0 && successCount === 0 ? "bg-red-50" : "bg-gray-50"}`}>
-            <h2 className="font-semibold text-lg">
-              📊 Results{" "}
-              <span className="text-green-600 font-bold">{successCount} ✓</span>
-              {failCount > 0 && <span className="text-red-500 font-bold"> · {failCount} ✗</span>}
-            </h2>
+          <div className="px-6 py-4 border-b border-gray-200 bg-gray-50 flex justify-between items-center">
+            <h2 className="font-semibold text-lg">📊 Results</h2>
+            <div className="text-sm font-medium">
+              <span className="text-green-600">{successCount} Succeeded</span>
+              <span className="mx-2 text-gray-300">|</span>
+              <span className="text-red-500">{failCount} Failed</span>
+            </div>
           </div>
           <div className="divide-y divide-gray-100">
             {results.map((result) => (
@@ -299,33 +267,12 @@ export default function PublishForm() {
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-gray-900 text-sm">{result.channelName}</p>
                   {result.success ? (
-                    result.postUrl ? (
-                      <a
-                        href={result.postUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-xs text-indigo-600 hover:underline truncate block"
-                      >
-                        {result.postUrl}
-                      </a>
-                    ) : (
-                      <p className="text-xs text-green-600">Published successfully</p>
-                    )
+                    <p className="text-xs text-green-600 truncate">{result.postUrl || "Published successfully"}</p>
                   ) : (
                     <p className="text-xs text-red-500 truncate">{result.error}</p>
                   )}
                 </div>
-                <div className="flex-shrink-0">
-                  {result.success ? (
-                    <span className="flex items-center justify-center w-8 h-8 rounded-full bg-green-100 text-green-600 text-lg">
-                      ✓
-                    </span>
-                  ) : (
-                    <span className="flex items-center justify-center w-8 h-8 rounded-full bg-red-100 text-red-500 text-lg">
-                      ✗
-                    </span>
-                  )}
-                </div>
+                <div>{result.success ? "✅" : "❌"}</div>
               </div>
             ))}
           </div>

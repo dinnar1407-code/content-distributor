@@ -3,20 +3,23 @@
 // ================================================================
 
 export type ChannelId =
-  | "twitter"
-  | "linkedin"
-  | "youtube"
-  | "wechat"
-  | "xiaohongshu"
+  | "telegram_channel" // Production
+  | "twitter"          // Production
+  | "wechat"           // Production
   | "douyin"
-  | "telegram_channel"
-  | "instagram"
+  | "xiaohongshu"
+  | "wechat_video"
+  | "kuaishou"
+  | "bilibili"
+  | "tiktok"
+  | "youtube"
   | "facebook"
-  | "medium"
+  | "instagram"
+  | "threads"
+  | "pinterest"
+  | "linkedin"
   | "wordpress"
-  | "producthunt"
-  | "hackernews"
-  | "indiehackers";
+  | "medium";
 
 export type ContentType =
   | "short_post"
@@ -42,9 +45,8 @@ export interface PublishContent {
   summary?: string;
   imageUrls?: string[];
   videoUrl?: string;
-  tags?: string[];
   link?: string;
-  language?: "zh" | "en";
+  tags?: string[];
   metadata?: Record<string, unknown>;
 }
 
@@ -62,44 +64,40 @@ export interface PublishResult {
   postId?: string;
   postUrl?: string;
   error?: string;
-  raw?: unknown;
+  raw?: any;
 }
 
-// 内容格式化结果
+// 格式化后的内容
 export interface FormattedContent {
   primary: string;
-  attachments?: unknown[];
+  secondary?: string;
+  media?: string[];
   warnings?: string[];
 }
 
-// 帖子状态
+// 数据统计
+export interface PostAnalytics {
+  views?: number;
+  likes?: number;
+  shares?: number;
+  comments?: number;
+}
+
+// 发布状态详情
 export interface PostStatus {
   postId: string;
-  status: "live" | "removed" | "pending_review";
-  publishedAt?: string;
+  status: "live" | "draft" | "removed";
+  rawStatus?: string;
 }
 
-// 互动数据
-export interface PostAnalytics {
-  postId: string;
-  impressions: number;
-  likes: number;
-  comments: number;
-  shares: number;
-  clicks: number;
-  fetchedAt: string;
-}
-
-// 内容校验结果
+// 验证结果
 export interface ValidationResult {
   valid: boolean;
   errors: string[];
   warnings: string[];
 }
 
-// ================================================================
-// 核心接口
-// ================================================================
+// 渠道适配器基类接口
 export interface ChannelAdapter {
   readonly id: ChannelId;
   readonly name: string;
@@ -109,10 +107,9 @@ export interface ChannelAdapter {
   readonly maxLength?: number;
   readonly requiresApproval: boolean;
 
-  publish(content: PublishContent, config: ChannelConfig): Promise<PublishResult>;
   validate(content: PublishContent): ValidationResult;
   formatContent(content: PublishContent): FormattedContent;
-
-  getStatus?(postId: string, config: ChannelConfig): Promise<PostStatus>;
-  getAnalytics?(postId: string, config: ChannelConfig): Promise<PostAnalytics>;
+  publish(content: PublishContent, config: ChannelConfig): Promise<PublishResult>;
+  getStatus(postId: string, config: ChannelConfig): Promise<PostStatus>;
+  getAnalytics(postId: string, config: ChannelConfig): Promise<PostAnalytics>;
 }
